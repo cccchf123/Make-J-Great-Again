@@ -1,0 +1,460 @@
+:root {
+    --military-green-base: #3c4535;
+    --military-green-dark: #272f23;
+    --military-green-light: #525a49;
+    --panel-border: #1a1e16;
+    --text-color: #d1d8c6;
+    --text-highlight: #e8efde;
+    
+    --lcd-bg: #111;
+    --lcd-text: #ff3333;
+    
+    --key-bg: #5d6848;
+    --key-border: #3b422e;
+    --key-text: #e1d355; 
+    
+    --metal-dark: #2a2a2a;
+    --metal-light: #666;
+    
+    --chassis-shadow: inset 0px 0px 30px rgba(0,0,0,0.8), 0 20px 50px rgba(0,0,0,0.6);
+}
+
+body {
+    background-color: #121212;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    color: var(--text-color);
+    overflow: hidden;
+    background-image: radial-gradient(circle at center, #222 0%, #000 100%);
+}
+
+.simulator-wrapper {
+    position: relative;
+    perspective: 1000px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* --- Main Panel --- */
+.rt314k-panel {
+    width: 900px;
+    height: 380px;
+    background-color: var(--military-green-base);
+    border-radius: 12px;
+    box-shadow: var(--chassis-shadow);
+    display: flex;
+    flex-direction: row;
+    position: relative;
+    border: 3px solid var(--panel-border);
+    background-image: 
+        url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.05"/></svg>');
+}
+
+/* Rivets/Screws around panel */
+.rt314k-panel::before, .rt314k-panel::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    background: radial-gradient(circle, #333, #111);
+    border-radius: 50%;
+    box-shadow: inset 0 1px 3px rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.8);
+}
+.rt314k-panel::before { top: 10px; left: 10px; }
+.rt314k-panel::after { bottom: 10px; right: 10px; }
+
+.panel-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    position: relative;
+}
+
+.left-section, .right-section {
+    flex: 1;
+    justify-content: space-between;
+}
+
+.center-section {
+    flex: 1.2;
+    background-color: rgba(0,0,0,0.1);
+    border-left: 2px solid rgba(0,0,0,0.2);
+    border-right: 2px solid rgba(0,0,0,0.2);
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+    border-radius: 8px;
+    margin: 10px 0;
+    padding: 15px;
+    align-items: center;
+}
+
+/* --- Connectors --- */
+.connector-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.label-text {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-highlight);
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+}
+
+.connector {
+    background: radial-gradient(circle, var(--metal-light), var(--metal-dark));
+    border-radius: 50%;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.6), inset 0 2px 5px rgba(255,255,255,0.3);
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Antenna specific */
+.ant-connector {
+    width: 60px;
+    height: 60px;
+    border: 4px solid #111;
+    cursor: pointer; /* To toggle antenna */
+    transition: transform 0.1s;
+}
+.ant-connector:active { transform: scale(0.95); }
+
+.ant-base {
+    width: 30px;
+    height: 30px;
+    background: radial-gradient(circle, #444, #111);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: inset 0 0 5px #000;
+}
+
+.ant-center-pin {
+    width: 6px;
+    height: 6px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 2px #fff;
+}
+
+/* The actual antenna rod */
+.ant-rod {
+    position: absolute;
+    bottom: 30px; /* Start from center */
+    width: 14px;
+    background: linear-gradient(to right, #2a3124, #525a49, #2a3124);
+    border-radius: 4px 4px 0 0;
+    transition: height 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    height: 0; /* Hidden by default */
+    z-index: 10;
+    box-shadow: inset 2px 0 5px rgba(255,255,255,0.1), 5px 5px 10px rgba(0,0,0,0.5);
+    border: 1px solid #111;
+    border-bottom: none;
+}
+
+.ant-rod::after { /* Antenna tip */
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: -2px;
+    width: 16px;
+    height: 20px;
+    background: #111;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.ant-rod.short {
+    height: 120px;
+}
+.ant-rod.short::after { opacity: 1; }
+
+.ant-rod.long {
+    height: 350px;
+}
+.ant-rod.long::after { opacity: 1; }
+
+
+.connector-row {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+}
+
+.data-connector, .relay-connector {
+    width: 50px;
+    height: 50px;
+    border: 3px solid #111;
+    position: relative;
+}
+
+/* Connector Pins (6 pins in a circle) */
+.pin {
+    position: absolute;
+    width: 4px; height: 4px;
+    background-color: #ffd700; /* Gold pins */
+    border-radius: 50%;
+    box-shadow: inset 1px 1px 2px rgba(255,255,255,0.5), 1px 1px 2px #000;
+}
+.pin.p1 { top: 12px; left: 23px; }
+.pin.p2 { top: 18px; left: 33px; }
+.pin.p3 { top: 28px; left: 33px; }
+.pin.p4 { top: 34px; left: 23px; }
+.pin.p5 { top: 28px; left: 13px; }
+.pin.p6 { top: 18px; left: 13px; }
+
+.relay-connector {
+    background: radial-gradient(circle, #1a2a4a, #0a1128); /* Blueish core */
+}
+
+
+/* --- Knobs (Rotary Switches) --- */
+.knobs-container-left, .knobs-container-right {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: auto;
+    margin-bottom: 30px;
+}
+
+.knobs-container-left { gap: 30px; }
+.knobs-container-right { gap: 10px; }
+
+.knob-group {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 90px;
+    height: 90px;
+}
+
+.knob {
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle at 30% 30%, var(--military-green-light), var(--military-green-dark));
+    border-radius: 50%;
+    position: absolute;
+    box-shadow: 0 8px 15px rgba(0,0,0,0.8), inset 0 2px 5px rgba(255,255,255,0.1);
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+
+.knob-indicator {
+    width: 6px;
+    height: 20px;
+    background: #fff;
+    position: absolute;
+    top: 5px;
+    left: 22px;
+    border-radius: 3px;
+    box-shadow: 0 0 5px rgba(0,0,0,0.5);
+}
+
+.center-label {
+    position: absolute;
+    bottom: -25px;
+}
+
+/* Circular Text Labels around Knobs */
+.circular-labels {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.circular-labels span {
+    position: absolute;
+    width: 30px;
+    height: 15px;
+    left: 50%;
+    top: 50%;
+    margin-left: -15px;
+    margin-top: -7.5px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-color);
+    /* Radius increased to 55px to prevent overlap with knob */
+    transform: rotate(var(--r)) translateY(-55px) rotate(calc(-1 * var(--r)));
+}
+
+/* --- Display --- */
+.display-module {
+    width: 90%;
+    margin-bottom: 20px;
+}
+
+.display-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    padding: 0 10px;
+}
+
+.lcd-screen {
+    background-color: var(--lcd-bg);
+    border: 4px solid #000;
+    border-radius: 4px;
+    padding: 10px;
+    height: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 2px 5px rgba(255,255,255,0.1);
+}
+
+.status-indicators {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.indicator {
+    font-size: 10px;
+    color: #330000;
+}
+
+.indicator.active {
+    color: var(--lcd-text);
+    text-shadow: 0 0 8px red;
+}
+
+.frequency-display {
+    font-size: 32px;
+    color: var(--lcd-text);
+    text-shadow: 0 0 5px rgba(255,51,51,0.5);
+    letter-spacing: 2px;
+}
+
+/* --- Keypad --- */
+.keypad-module {
+    background-color: var(--military-green-dark);
+    padding: 15px;
+    border-radius: 8px;
+    border: 2px solid #111;
+    box-shadow: inset 0 5px 15px rgba(0,0,0,0.5);
+}
+
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.key-btn {
+    width: 48px; /* Slightly wider */
+    height: 44px;
+    background: var(--key-bg);
+    border: 2px solid var(--key-border);
+    border-bottom-width: 4px;
+    border-radius: 4px;
+    color: var(--key-text);
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.2);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    transition: all 0.1s;
+    padding: 0; /* Important to prevent text overflow */
+}
+
+.key-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.key-btn span {
+    font-size: 9px;
+    color: #aaa;
+    font-weight: 600;
+    margin-top: 1px;
+    text-shadow: none;
+    line-height: 1;
+}
+
+/* Fix for function keys text overflow */
+.key-btn span.main-text {
+    font-size: 13px; /* Smaller than numbers */
+    color: var(--key-text);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    letter-spacing: -0.5px; /* Squeeze text slightly */
+    white-space: nowrap;
+}
+
+/* Function keys */
+.key-btn.func-btn {
+    background: #4a5438;
+}
+
+/* --- Handset / PTT --- */
+.handset-cable {
+    width: 40px;
+    height: 100px;
+    background: transparent;
+    border: 10px solid #222;
+    border-top: none; border-bottom: none; border-right: none;
+    border-radius: 20px 0 0 20px;
+    margin-top: 10px;
+    position: relative;
+    left: 250px;
+}
+
+.handset {
+    background-color: #1a1a1a;
+    width: 250px;
+    height: 80px;
+    border-radius: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.8), inset 0 5px 10px rgba(255,255,255,0.1);
+    position: relative;
+    left: 250px;
+    border: 2px solid #000;
+}
+
+.ptt-button {
+    width: 200px;
+    height: 50px;
+    background: #333;
+    border: none;
+    border-radius: 25px;
+    color: #888;
+    font-weight: 800;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #000, 0 10px 15px rgba(0,0,0,0.5), inset 0 2px 5px rgba(255,255,255,0.2);
+    transition: all 0.1s;
+}
+
+.ptt-button:active, .ptt-button.active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #000, 0 5px 5px rgba(0,0,0,0.5), inset 0 2px 5px rgba(0,0,0,0.4);
+    background: #2a2a2a;
+    color: #aaa;
+}

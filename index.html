@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRC-999K (RT-314K) Simulator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="simulator-wrapper">
+        
+        <!-- Main RT-314K Panel -->
+        <div class="rt314k-panel">
+            
+            <!-- Left Section -->
+            <div class="panel-section left-section">
+                <div class="connector-group">
+                    <div class="label-text">안테나</div>
+                    <div class="connector ant-connector" id="ant-connector" title="클릭하여 안테나 장착 (숏/롱)">
+                        <div class="ant-base">
+                            <div class="ant-center-pin"></div>
+                        </div>
+                        <div class="ant-rod" id="ant-rod"></div> <!-- 안테나 막대 -->
+                    </div>
+                </div>
+                
+                <div class="knobs-container-left">
+                    <div class="knob-group">
+                        <div class="knob mode-knob" id="mode-knob">
+                            <div class="knob-indicator"></div>
+                        </div>
+                        <div class="knob-labels circular-labels">
+                            <span style="--r: -60deg;">고정</span>
+                            <span style="--r: 0deg;">도약</span>
+                            <span style="--r: 60deg;">호출</span>
+                        </div>
+                    </div>
+
+                    <div class="knob-group">
+                        <div class="knob func-knob" id="func-knob">
+                            <div class="knob-indicator"></div>
+                        </div>
+                        <div class="knob-labels circular-labels">
+                            <span style="--r: -90deg;">정상</span>
+                            <span style="--r: -54deg;">신호</span>
+                            <span style="--r: -18deg;">입력</span>
+                            <span style="--r: 18deg;">중계</span>
+                            <span style="--r: 54deg;">원격</span>
+                            <span style="--r: 90deg;">제거</span>
+                        </div>
+                        <div class="label-text center-label">기능</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Section -->
+            <div class="panel-section center-section">
+                <!-- Display -->
+                <div class="display-module">
+                    <div class="display-labels">
+                        <span>감도</span>
+                        <span>출력</span>
+                    </div>
+                    <div class="lcd-screen" id="main-display">
+                        <div class="status-indicators">
+                            <span class="indicator rx" id="ind-rx">RX</span>
+                            <span class="indicator tx" id="ind-tx">TX</span>
+                        </div>
+                        <div class="frequency-display" id="freq-text">61172</div>
+                    </div>
+                </div>
+
+                <!-- 4x4 Keypad -->
+                <div class="keypad-module">
+                    <div class="keypad">
+                        <button class="key-btn" data-key="1">1<span>주파수</span></button>
+                        <button class="key-btn" data-key="2">2<span>코드</span></button>
+                        <button class="key-btn" data-key="3">3<span>시간</span></button>
+                        <button class="key-btn func-btn" data-key="power"><span class="main-text">출력</span></button>
+                        
+                        <button class="key-btn" data-key="4">4</button>
+                        <button class="key-btn" data-key="5">5<span>주입</span></button>
+                        <button class="key-btn" data-key="6">6<span>부름</span></button>
+                        <button class="key-btn func-btn" data-key="data"><span class="main-text">데이터</span></button>
+                        
+                        <button class="key-btn" data-key="7">7</button>
+                        <button class="key-btn" data-key="8">8</button>
+                        <button class="key-btn" data-key="9">9</button>
+                        <button class="key-btn func-btn" data-key="check"><span class="main-text">점검</span></button>
+                        
+                        <button class="key-btn func-btn" data-key="clr"><span class="main-text">지움</span></button>
+                        <button class="key-btn" data-key="0">0</button>
+                        <button class="key-btn func-btn" data-key="ent"><span class="main-text">기입</span></button>
+                        <button class="key-btn func-btn" data-key="send"><span class="main-text">전송</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Section -->
+            <div class="panel-section right-section">
+                <div class="connector-row">
+                    <div class="connector-group">
+                        <div class="label-text">데이타</div>
+                        <div class="connector data-connector">
+                            <!-- 6 pins -->
+                            <div class="pin p1"></div><div class="pin p2"></div><div class="pin p3"></div>
+                            <div class="pin p4"></div><div class="pin p5"></div><div class="pin p6"></div>
+                        </div>
+                    </div>
+                    <div class="connector-group">
+                        <div class="label-text">중계</div>
+                        <div class="connector relay-connector">
+                            <!-- 6 pins (blue core) -->
+                            <div class="pin p1"></div><div class="pin p2"></div><div class="pin p3"></div>
+                            <div class="pin p4"></div><div class="pin p5"></div><div class="pin p6"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="knobs-container-right">
+                    <div class="knob-group">
+                        <div class="knob chan-knob" id="chan-knob">
+                            <div class="knob-indicator"></div>
+                        </div>
+                        <div class="knob-labels circular-labels chan-labels">
+                            <span style="--r: -90deg;">수동</span>
+                            <span style="--r: -54deg;">1</span>
+                            <span style="--r: -18deg;">2</span>
+                            <span style="--r: 18deg;">3</span>
+                            <span style="--r: 54deg;">4</span>
+                            <span style="--r: 90deg;">5</span>
+                        </div>
+                        <div class="label-text center-label">채널</div>
+                    </div>
+
+                    <div class="knob-group">
+                        <div class="knob vol-knob" id="vol-knob">
+                            <div class="knob-indicator"></div>
+                        </div>
+                        <div class="knob-labels circular-labels vol-labels">
+                            <span style="--r: -60deg;"></span> <!-- Min Vol -->
+                            <span style="--r: 0deg;"></span> <!-- Mid Vol -->
+                            <span style="--r: 60deg;">속삭임</span> <!-- Whisper -->
+                        </div>
+                        <div class="label-text center-label">음량</div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Handset (PTT) -->
+        <div class="handset-cable"></div>
+        <div class="handset">
+            <button class="ptt-button" id="ptt-button">PUSH TO TALK (PTT)</button>
+        </div>
+        
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
