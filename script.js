@@ -1,7 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- State ---
-    let frequency = "61172";
+    let channelFreqs = ["61172", "61172", "61172", "61172", "61172", "61172"];
     let inputBuffer = "";
+    let isInputMode = false;
     let isTx = false;
 
     // Knob states (indexes) & Angles (Matching CSS --r variables)
@@ -14,9 +15,23 @@ document.addEventListener('DOMContentLoaded', () => {
     let chanState = 0; // 0: 수동, 1~5
     const chanAngles = [-90, -54, -18, 18, 54, 90];
 
-    let volState = 2; // 0: off/low, 1: mid, 2: high/속삭임
-    const volAngles = [-60, 0, 60];
+    let volState = 2; // 0: off, 1~4: volume levels, 5: 속삭임
+    const volAngles = [-90, -54, -18, 18, 54, 90];
     
+    // Idle State
+    let idleTimer = null;
+    let isIdle = false;
+
+    function resetIdle() {
+        isIdle = false;
+        clearTimeout(idleTimer);
+        updateDisplay();
+        idleTimer = setTimeout(() => {
+            isIdle = true;
+            updateDisplay();
+        }, 1000); // 1초 대기 후 유휴 상태
+    }
+
     // Antenna State
     let antState = 0; // 0: None, 1: Short, 2: Long
 
@@ -24,6 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const freqDisplay = document.getElementById('freq-text');
     const indRxEl = document.getElementById('ind-rx');
     const indTxEl = document.getElementById('ind-tx');
+    const chanTextEl = document.getElementById('chan-text');
+    const inputAlertEl = document.getElementById('input-alert');
     const pttButton = document.getElementById('ptt-button');
     const keyBtns = document.querySelectorAll('.key-btn');
     
@@ -134,10 +151,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Update Display ---
     function updateDisplay() {
-        let displayStr = inputBuffer;
-        if (inputBuffer.length === 0) displayStr = frequency;
-        
-        freqDisplay.textContent = displayStr.padEnd(5, '_');
+        // 전원 꺼짐 (볼륨 0)
+        if (volState === 0) {
+            freqDisplay.textContent = '';
+            freqDisplay.classList.remove('blinking-dot');
+            indRxEl.classList.remove('active');
+            indTxEl.classList.remove('active');
+            chanTextEl.style.display = 'none';
+            return;
+        }
+
+        freqDisplay.classList.remove('blinking-dot');
 
         if (isTx) {
             indRxEl.classList.remove('active');
@@ -145,6 +169,29 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             indRxEl.classList.add('active');
             indTxEl.classList.remove('active');
+        }
+
+        // 유휴 상태 조건 (정상, 신호, 중계, 원격)
+        let showIdleDot = isIdle && (funcState === 0 || funcState === 1 || funcState === 3 || funcState === 4) && inputBuffer === "" && !isTx;
+        // 입력 대기 상태
+        let isWaitingForInputCode = funcState === 2 && !isInputMode;
+
+        // 유휴 상태이거나 코드 입력 대기 중일 때는 채널 표시도 숨김
+        if (showIdleDot || isWaitingForInputCode) {
+            chanTextEl.style.display = 'none';
+        } else {
+            chanTextEl.style.display = 'block';
+        }
+
+        if (showIdleDot) {
+            freqDisplay.textContent = '    .';
+            freqDisplay.classList.add('blinking-dot');
+        } else if (isWaitingForInputCode) {
+            freqDisplay.textContent = ''; // 코드값(주파수) 안 보이게
+        } else {
+            let displayStr = inputBuffer;
+            if (inputBuffer.length === 0) displayStr = channelFreqs[chanState];
+            freqDisplay.textContent = displayStr.padEnd(5, '_');
         }
     }
 
@@ -177,16 +224,31 @@ document.addEventListener('DOMContentLoaded', () => {
         updateKnob(modeKnob, modeAngles, modeState);
     });
 
+    let inputAlertTimer = null;
     funcKnob.addEventListener('click', () => {
         initAudio();
         funcState = (funcState + 1) % funcAngles.length;
         updateKnob(funcKnob, funcAngles, funcState);
+        
+        isInputMode = false;
+        inputBuffer = "";
+        
+        if (funcState === 2) {
+            inputAlertEl.style.display = 'block';
+            clearTimeout(inputAlertTimer);
+            inputAlertTimer = setTimeout(() => {
+                inputAlertEl.style.display = 'none';
+            }, 1000);
+        }
+        updateDisplay();
     });
 
     chanKnob.addEventListener('click', () => {
         initAudio();
         chanState = (chanState + 1) % chanAngles.length;
         updateKnob(chanKnob, chanAngles, chanState);
+        chanTextEl.textContent = chanState;
+        resetIdle(); // 채널 변경 시 코드값이 잠시 뜨도록
     });
 
     volKnob.addEventListener('click', () => {
@@ -198,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleStaticNoise(false);
             toggleStaticNoise(true);
         }
+        updateDisplay();
     });
 
     // Keypad
@@ -205,6 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', (e) => {
             initAudio();
             playClickSound();
+            resetIdle();
             
             // Get data-key, handle nested span clicks by looking at target or target.parentElement
             let target = e.target;
@@ -215,16 +279,26 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const key = target.dataset.key;
             
-            if (key === 'clr') {
+            if (key === '2' && funcState === 2 && !isInputMode) {
+                isInputMode = true;
                 inputBuffer = "";
-            } else if (key === 'ent') {
-                if (inputBuffer.length > 0) {
-                    frequency = inputBuffer.padEnd(5, '0');
+                updateDisplay();
+                return;
+            }
+
+            if (isInputMode) {
+                if (key === 'clr') {
                     inputBuffer = "";
-                }
-            } else if (key.match(/[0-9]/)) {
-                if (inputBuffer.length < 5) {
-                    inputBuffer += key;
+                } else if (key === 'ent') {
+                    if (inputBuffer.length > 0) {
+                        channelFreqs[chanState] = inputBuffer.padEnd(5, '0');
+                        inputBuffer = "";
+                        isInputMode = false;
+                    }
+                } else if (key.match(/[0-9]/)) {
+                    if (inputBuffer.length < 5) {
+                        inputBuffer += key;
+                    }
                 }
             }
             updateDisplay();
@@ -235,6 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pttButton.addEventListener('mousedown', () => {
         initAudio();
         isTx = true;
+        resetIdle();
         pttButton.classList.add('active');
         playPTTSound(true);
         toggleStaticNoise(false);
@@ -247,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pttButton.classList.remove('active');
             playPTTSound(false);
             toggleStaticNoise(true);
-            updateDisplay();
+            resetIdle();
         }
     });
 
@@ -258,5 +333,5 @@ document.addEventListener('DOMContentLoaded', () => {
     chanKnob.style.transform = `rotate(${chanAngles[0]}deg)`;
     volKnob.style.transform = `rotate(${volAngles[2]}deg)`;
     
-    updateDisplay();
+    resetIdle();
 });
